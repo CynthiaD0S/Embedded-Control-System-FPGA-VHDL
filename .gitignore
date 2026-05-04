@@ -1,0 +1,17 @@
+Quartus temporary folders
+db/
+incremental_db/
+output_files/
+greybox_tmp/
+
+Quartus/ModelSim logs and temp files
+*.bak
+*.qws
+*.rpt
+*.smsg
+*.summary
+*.jdi
+*.done
+*.pin
+transcript
+vsim.dbg

@@ -1,0 +1,61 @@
+---IP Servo
+
+LIBRARY ieee;
+  USE ieee.std_logic_1164.ALL;
+  USE ieee.numeric_std.ALL;
+  USE ieee.math_real.round;
+
+-- ---------------------------------------
+    Entity IP_Servo is
+-- ---------------------------------------
+Generic (  Fclock : positive := 50E6 ); 
+      Port (     CLK : In  std_logic;
+				 Angle : In std_logic_vector (7 downto 0);
+                PWM : out  std_logic );
+end IP_Servo;
+
+-- ---------------------------------------
+    Architecture RTL of IP_Servo is
+-- ---------------------------------------
+-- résolution : 256 = 2^8 valeurs possibles
+--temps dont on a besoin pour ces 256 valeurs dans notre range de 2ms = 2ms/256 = 0,00781
+--donc pour 1 valeur on doit avoir une fréquence de 1/0,00781 = 128 kHz
+--pour avoir 1ms il nous faut juste 128 cycle d'horloge pour notre PWM
+
+constant Divisor : positive := Fclock  /  128E3 ; -- 128 car pour 1 valeur on a 2ms/256
+signal countClk : integer range 0 to Divisor  := 0 ;
+
+ signal intAngle : integer ;
+ signal count :  integer range 0 to 2560 := 0; -- 2560 car 20 * 128
+ signal sortieClk : std_logic := '0' ; --initialiser à 0
+ 
+ signal sortie : std_logic;
+-- -------------------------------------
+
+begin
+	intAngle <= to_integer(unsigned(Angle)) + 64;
+	
+	PWM <=  '1' when ( count < intAngle) else '0';
+	generate_FDIV: process (CLK) begin -- exemple FDIV
+			if rising_edge(CLK) then 
+				if countClk < Divisor then
+					countClk <= countClk + 1 ;
+				else 
+					sortieClk <= not (sortieClk);
+					countClk <= 0;
+				end if;
+			end if;
+	end process;
+	
+	signal_pwm : process(sortieClk) begin
+			if rising_edge(sortieClk) then 
+				if count < 2559 then 
+					count <= count + 1;
+				else 
+					count <= 0;
+				end if;
+			end if;
+	end process;
+		
+end RTL;
+
